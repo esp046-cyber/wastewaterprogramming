@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>PLC/SCADA 2026</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&family=Exo+2:wght@300;400;600&display=swap');
+
+  :root {
+    --bg: #0a0e14;
+    --bg2: #0e1520;
+    --bg3: #121d2e;
+    --panel: #0d1a28;
+    --border: #1e3a5f;
+    --accent: #00d4ff;
+    --accent2: #ff6b1a;
+    --accent3: #00ff9d;
+    --warn: #ffcc00;
+    --danger: #ff3b3b;
+    --text: #c8dff0;
+    --text2: #7aa3c8;
+    --text3: #4a7a9b;
+    --mono: 'Share Tech Mono', monospace;
+    --head: 'Rajdhani', sans-serif;
+    --body: 'Exo 2', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    font-size: 13px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid overlay bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 30px 30px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; margin: 1%; }
+
+  /* ── HEADER ── */
+  .header {
+    background: linear-gradient(135deg, #0d1a28 0%, #091523 100%);
+    border: 1px solid var(--border);
+    border-bottom: 2px solid var(--accent);
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 60%; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    animation: scanline 4s linear infinite;
+  }
+  @keyframes scanline { to { left: 200%; } }
+
+  .header-top { display: flex; align-items: center; justify-content: space-between; }
+  .logo { display: flex; align-items: center; gap: 6px; }
+  .logo-icon {
+    width: 28px; height: 28px;
+    border: 1.5px solid var(--accent);
+    display: grid; place-items: center;
+    position: relative;
+  }
+  .logo-icon::before {
+    content: '';
+    width: 10px; height: 10px;
+    background: var(--accent);
+    clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.85)} }
+
+  .header h1 {
+    font-family: var(--head);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .header h2 {
+    font-family: var(--body);
+    font-size: 9px;
+    font-weight: 300;
+    color: var(--text2);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+  .badge {
+    background: var(--accent2);
+    color: #fff;
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 2px 6px;
+    letter-spacing: 1px;
+    font-weight: 700;
+    animation: blink 3s ease infinite;
+  }
+  @keyframes blink { 0%,90%,100%{opacity:1} 95%{opacity:0.4} }
+
+  .status-bar {
+    display: flex; gap: 8px; margin-top: 6px; padding-top: 6px;
+    border-top: 1px solid rgba(30,58,95,0.5);
+    flex-wrap: wrap;
+  }
+  .status-item { display: flex; align-items: center; gap: 4px; }
+  .status-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    animation: pulseGlow 1.5s ease-in-out infinite;
+  }
+  .dot-green { background: var(--accent3); box-shadow: 0 0 6px var(--accent3); }
+  .dot-blue { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .dot-orange { background: var(--accent2); box-shadow: 0 0 6px var(--accent2); }
+  @keyframes pulseGlow { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .status-item span { font-family: var(--mono); font-size: 9px; color: var(--text2); }
+
+  /* ── NAV TABS ── */
+  .nav {
+    display: flex; gap: 2px; margin-bottom: 8px; overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav-btn {
+    flex: 0 0 auto;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--text3);
+    font-family: var(--head);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 6px 10px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .nav-btn.active {
+    background: rgba(0,212,255,0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .nav-btn:hover { border-color: var(--text2); color: var(--text); }
+
+  /* ── PANELS ── */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    margin-bottom: 6px;
+    overflow: hidden;
+  }
+  .section-header {
+    background: linear-gradient(90deg, rgba(0,212,255,0.08), transparent);
+    border-bottom: 1px solid var(--border);
+    padding: 7px 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer;
+  }
+  .section-title {
+    font-family: var(--head);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .section-title::before {
+    content: '▶';
+    font-size: 7px;
+    color: var(--accent2);
+  }
+  .section-body { padding: 10px; }
+  .section-body.collapsed { display: none; }
+
+  /* ── CARDS ── */
+  .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    padding: 8px;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: var(--accent); }
+  .card-label {
+    font-family: var(--mono);
+    font-size: 8px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .card-value {
+    font-family: var(--head);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .card-value.green { color: var(--accent3); }
+  .card-value.orange { color: var(--accent2); }
+  .card-value.warn { color: var(--warn); }
+
+  /* ── PROCESS DIAGRAM ── */
+  .process-diagram {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 10px;
+    margin-bottom: 8px;
+    position: relative;
+    overflow: hidden;
+  }
+  .process-title {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+
+  .flow-diagram { display: flex; align-items: center; justify-content: space-around; flex-wrap: wrap; gap: 4px; }
+  .flow-node {
+    text-align: center;
+    min-width: 50px;
+  }
+  .flow-box {
+    border: 1.5px solid;
+    padding: 4px 6px;
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    position: relative;
+    display: inline-block;
+  }
+  .flow-box.intake { border-color: var(--accent2); color: var(--accent2); }
+  .flow-box.pump { border-color: var(--accent); color: var(--accent); }
+  .flow-box.treat { border-color: var(--accent3); color: var(--accent3); }
+  .flow-box.sensor { border-color: var(--warn); color: var(--warn); }
+  .flow-box.plc { border-color: #aa77ff; color: #aa77ff; }
+  .flow-box.hmi { border-color: #ff77aa; color: #ff77aa; }
+
+  .flow-box.pump::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border: 1px solid currentColor;
+    opacity: 0.3;
+    animation: pump-spin 3s linear infinite;
+  }
+  @keyframes pump-spin { to { transform: rotate(360deg); } }
+
+  .flow-label { font-size: 8px; color: var(--text3); margin-top: 3px; }
+  .flow-arrow { color: var(--accent); font-size: 14px; opacity: 0.6; }
+
+  /* ── DATA TABLE ── */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th {
+    font-family: var(--mono);
+    font-size: 8px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 5px 6px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table td {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 5px 6px;
+    border-bottom: 1px solid rgba(30,58,95,0.3);
+    vertical-align: top;
+  }
+  .data-table tr:hover td { background: rgba(0,212,255,0.03); }
+  .tag { font-size: 8px; font-family: var(--mono); }
+  .tag-io { color: var(--accent3); }
+  .tag-ai { color: var(--warn); }
+  .tag-ao { color: var(--accent2); }
+  .tag-do { color: #aa77ff; }
+  .tag-dt { color: #ff77aa; }
+
+  /* ── CODE BLOCK ── */
+  .code-block {
+    background: #06090d;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    padding: 8px 10px;
+    font-family: var(--mono);
+    font-size: 10px;
+    line-height: 1.6;
+    color: var(--text);
+    overflow-x: auto;
+    white-space: pre;
+    margin-bottom: 6px;
+  }
+  .code-block .kw { color: #aa77ff; }
+  .code-block .fn { color: var(--accent); }
+  .code-block .val { color: var(--accent3); }
+  .code-block .cm { color: var(--text3); font-style: italic; }
+  .code-block .tag2 { color: var(--warn); }
+  .code-block .str { color: var(--accent2); }
+
+  /* ── LADDER RUNG ── */
+  .ladder {
+    background: #06090d;
+    border: 1px solid var(--border);
+    padding: 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+    overflow-x: auto;
+    margin-bottom: 6px;
+  }
+  .rung { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; white-space: nowrap; }
+  .rung-line { color: var(--border); }
+  .rung-contact { color: var(--accent); border: 1px solid var(--accent); padding: 1px 3px; font-size: 9px; }
+  .rung-contact.nc { color: var(--accent2); border-color: var(--accent2); }
+  .rung-coil { color: var(--accent3); font-size: 9px; }
+  .rung-tag { color: var(--warn); font-size: 8px; display: block; margin-left: 2px; }
+  .rung-fn-block { color: #aa77ff; border: 1px solid #aa77ff; padding: 1px 4px; font-size: 9px; }
+
+  /* ── ALARMS ── */
+  .alarm-list { display: flex; flex-direction: column; gap: 4px; }
+  .alarm {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 6px 8px;
+    border-left: 3px solid;
+    background: rgba(0,0,0,0.3);
+  }
+  .alarm.high { border-color: var(--danger); }
+  .alarm.medium { border-color: var(--warn); }
+  .alarm.low { border-color: var(--accent); }
+  .alarm-icon { font-size: 12px; margin-top: 1px; }
+  .alarm-content { flex: 1; }
+  .alarm-title { font-family: var(--head); font-size: 11px; font-weight: 700; }
+  .alarm.high .alarm-title { color: var(--danger); }
+  .alarm.medium .alarm-title { color: var(--warn); }
+  .alarm.low .alarm-title { color: var(--accent); }
+  .alarm-desc { font-size: 10px; color: var(--text2); margin-top: 2px; }
+  .alarm-meta { font-family: var(--mono); font-size: 8px; color: var(--text3); margin-top: 3px; }
+
+  /* ── PROGRESS BARS ── */
+  .progress-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .progress-label { font-family: var(--mono); font-size: 9px; color: var(--text2); min-width: 90px; }
+  .progress-bar {
+    flex: 1; height: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    transition: width 1s ease;
+    position: relative;
+  }
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0;
+    width: 4px; height: 100%;
+    background: rgba(255,255,255,0.4);
+    animation: slide 1.5s ease-in-out infinite;
+  }
+  @keyframes slide { 0%,100%{opacity:1} 50%{opacity:0} }
+  .progress-val { font-family: var(--mono); font-size: 9px; color: var(--text2); min-width: 35px; text-align: right; }
+
+  /* ── SKILL MATRIX ── */
+  .skill-matrix { display: flex; flex-direction: column; gap: 5px; }
+  .skill-row { display: flex; align-items: center; gap: 6px; }
+  .skill-name { font-size: 10px; color: var(--text); min-width: 110px; flex-shrink: 0; }
+  .skill-level { display: flex; gap: 2px; }
+  .skill-block {
+    width: 14px; height: 10px;
+    border: 1px solid var(--border);
+    transition: background 0.3s;
+  }
+  .skill-block.lit-blue { background: var(--accent); border-color: var(--accent); }
+  .skill-block.lit-green { background: var(--accent3); border-color: var(--accent3); }
+  .skill-block.lit-orange { background: var(--accent2); border-color: var(--accent2); }
+  .skill-block.lit-warn { background: var(--warn); border-color: var(--warn); }
+  .skill-xp { font-family: var(--mono); font-size: 8px; color: var(--text3); margin-left: auto; }
+
+  /* ── INFO BLOCKS ── */
+  .info-block {
+    background: rgba(0,212,255,0.05);
+    border-left: 2px solid var(--accent);
+    padding: 6px 8px;
+    margin-bottom: 6px;
+  }
+  .info-block.warn { background: rgba(255,204,0,0.05); border-color: var(--warn); }
+  .info-block.danger { background: rgba(255,59,59,0.05); border-color: var(--danger); }
+  .info-block.success { background: rgba(0,255,157,0.05); border-color: var(--accent3); }
+  .info-title {
+    font-family: var(--head);
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 3px;
+    color: var(--accent);
+  }
+  .info-block.warn .info-title { color: var(--warn); }
+  .info-block.danger .info-title { color: var(--danger); }
+  .info-block.success .info-title { color: var(--accent3); }
+  .info-text { font-size: 10px; color: var(--text2); line-height: 1.5; }
+
+  /* ── LIST ITEMS ── */
+  .check-list { list-style: none; }
+  .check-list li {
+    padding: 4px 0;
+    padding-left: 14px;
+    position: relative;
+    font-size: 11px;
+    color: var(--text2);
+    border-bottom: 1px solid rgba(30,58,95,0.2);
+    line-height: 1.4;
+  }
+  .check-list li::before {
+    content: '›';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .check-list li strong { color: var(--text); }
+
+  /* ── CHIPS ── */
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .chip {
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 2px 6px;
+    border: 1px solid;
+    letter-spacing: 0.5px;
+  }
+  .chip-blue { border-color: var(--accent); color: var(--accent); }
+  .chip-green { border-color: var(--accent3); color: var(--accent3); }
+  .chip-orange { border-color: var(--accent2); color: var(--accent2); }
+  .chip-warn { border-color: var(--warn); color: var(--warn); }
+  .chip-purple { border-color: #aa77ff; color: #aa77ff; }
+
+  /* ── TIMELINE ── */
+  .timeline { position: relative; padding-left: 16px; }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 5px; top: 0; bottom: 0;
+    width: 1px;
+    background: linear-gradient(to bottom, var(--accent), var(--border));
+  }
+  .tl-item { position: relative; padding: 0 0 10px 12px; }
+  .tl-item::before {
+    content: '';
+    position: absolute;
+    left: -7px; top: 4px;
+    width: 8px; height: 8px;
+    border: 1.5px solid var(--accent);
+    background: var(--bg);
+    transform: rotate(45deg);
+  }
+  .tl-year { font-family: var(--mono); font-size: 9px; color: var(--accent2); letter-spacing: 1px; }
+  .tl-title { font-family: var(--head); font-size: 11px; font-weight: 700; color: var(--text); margin: 2px 0; }
+  .tl-desc { font-size: 10px; color: var(--text2); line-height: 1.4; }
+
+  /* ── SCADA MIMIC ── */
+  .mimic {
+    background: #06090d;
+    border: 1px solid var(--border);
+    padding: 10px;
+    position: relative;
+  }
+  .mimic-label {
+    font-family: var(--mono);
+    font-size: 8px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .pipe-row { display: flex; align-items: center; justify-content: center; gap: 0; flex-wrap: wrap; }
+  .pipe-h { height: 8px; width: 30px; background: var(--accent2); opacity: 0.5; position: relative; overflow: hidden; }
+  .pipe-h::after {
+    content: '';
+    position: absolute;
+    top: 2px; left: -100%;
+    width: 30%; height: 4px;
+    background: rgba(255,255,255,0.3);
+    animation: flow 1.5s linear infinite;
+  }
+  @keyframes flow { to { left: 120%; } }
+  .pipe-v { width: 8px; height: 20px; background: var(--accent2); opacity: 0.5; }
+  .tank {
+    width: 36px; height: 44px;
+    border: 2px solid var(--accent);
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .tank-fill {
+    width: 100%;
+    position: absolute;
+    bottom: 0;
+    background: linear-gradient(to top, rgba(0,212,255,0.5), rgba(0,212,255,0.2));
+    transition: height 2s ease;
+  }
+  .tank-label {
+    font-family: var(--mono);
+    font-size: 7px;
+    color: var(--accent);
+    text-align: center;
+    position: relative;
+    z-index: 1;
+    padding-bottom: 2px;
+  }
+  .pump-sym {
+    width: 24px; height: 24px;
+    border: 2px solid var(--accent3);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .pump-sym::after {
+    content: '▶';
+    font-size: 9px;
+    color: var(--accent3);
+    animation: blink 1s ease infinite;
+  }
+  .valve {
+    width: 16px; height: 16px;
+    border: 2px solid var(--warn);
+    transform: rotate(45deg);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .valve.open { border-color: var(--accent3); }
+  .sensor-sym {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--warn);
+    border: 1px solid var(--warn);
+    padding: 2px 4px;
+  }
+  .mimic-readings {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .reading {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    padding: 4px;
+    text-align: center;
+  }
+  .reading-val {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent3);
+    display: block;
+    animation: counter 3s ease infinite;
+  }
+  @keyframes counter {
+    0%{content:'7.24'} 33%{content:'7.26'} 66%{content:'7.23'} 100%{content:'7.24'}
+  }
+  .reading-unit { font-family: var(--mono); font-size: 7px; color: var(--text3); }
+
+  /* ── FOOTER ── */
+  .footer {
+    text-align: center;
+    padding: 8px;
+    font-family: var(--mono);
+    font-size: 8px;
+    color: var(--text3);
+    border-top: 1px solid var(--border);
+    margin-top: 8px;
+    letter-spacing: 1px;
+  }
+  .footer span { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">
+        <div class="logo-icon"></div>
+        <div>
+          <h1>PLC/SCADA Guide</h1>
+          <h2>Water · Wastewater · Industrial · 2026</h2>
+        </div>
+      </div>
+      <div class="badge">2026</div>
+    </div>
+    <div class="status-bar">
+      <div class="status-item"><div class="status-dot dot-green"></div><span>SYSTEMS ONLINE</span></div>
+      <div class="status-item"><div class="status-dot dot-blue"></div><span>OT NETWORK</span></div>
+      <div class="status-item"><div class="status-dot dot-orange"></div><span>2 ALARMS</span></div>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <div class="nav">
+    <button class="nav-btn active" onclick="showPanel('overview')">Overview</button>
+    <button class="nav-btn" onclick="showPanel('process')">Process</button>
+    <button class="nav-btn" onclick="showPanel('programming')">Programming</button>
+    <button class="nav-btn" onclick="showPanel('skills')">Skills</button>
+    <button class="nav-btn" onclick="showPanel('alarms')">Alarms</button>
+    <button class="nav-btn" onclick="showPanel('career')">Career</button>
+    <button class="nav-btn" onclick="showPanel('dosing')">Dosing</button>
+    <button class="nav-btn" onclick="showPanel('aeration')">Aeration</button>
+    <button class="nav-btn" onclick="showPanel('sludge')">Sludge</button>
+    <button class="nav-btn" onclick="showPanel('npdes')">NPDES</button>
+    <button class="nav-btn" onclick="showPanel('reporting')">Reporting</button>
+  </div>
+
+  <!-- ============ PANEL: OVERVIEW ============ -->
+  <div id="panel-overview" class="panel active">
+
+    <div class="process-diagram">
+      <div class="process-title">// WATER TREATMENT PROCESS FLOW — SCADA LIVE VIEW</div>
+      <div class="flow-diagram">
+        <div class="flow-node">
+          <div class="flow-box intake">INTAKE</div>
+          <div class="flow-label">Raw Water</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node">
+          <div class="flow-box sensor">FT-101</div>
+          <div class="flow-label">Flow Sensor</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node">
+          <div class="flow-box pump">P-101</div>
+          <div class="flow-label">Lift Pump</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node">
+          <div class="flow-box treat">TREAT</div>
+          <div class="flow-label">Treatment</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node">
+          <div class="flow-box plc">PLC</div>
+          <div class="flow-label">Allen-Bradley</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node">
+          <div class="flow-box hmi">HMI</div>
+          <div class="flow-label">FactoryTalk</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-label">Flow Rate</div>
+        <div class="card-value">12.4 <span style="font-size:9px;color:var(--text2)">MGD</span></div>
+      </div>
+      <div class="card">
+        <div class="card-label">Tank Level</div>
+        <div class="card-value green">78 <span style="font-size:9px">%</span></div>
+      </div>
+      <div class="card">
+        <div class="card-label">Turbidity</div>
+        <div class="card-value">0.12 <span style="font-size:9px;color:var(--text2)">NTU</span></div>
+      </div>
+      <div class="card">
+        <div class="card-label">Chlorine</div>
+        <div class="card-value warn">2.1 <span style="font-size:9px;color:var(--text2)">mg/L</span></div>
+      </div>
+      <div class="card">
+        <div class="card-label">pH Level</div>
+        <div class="card-value green">7.24</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Active PLCs</div>
+        <div class="card-value orange">6 / 8</div>
+      </div>
+    </div>
+
+    <div style="margin-top:8px">
+      <div class="section">
+        <div class="section-header" onclick="toggleSection(this)">
+          <div class="section-title">What is PLC/SCADA Experience?</div>
+          <span style="color:var(--text3);font-size:10px">▾</span>
+        </div>
+        <div class="section-body">
+          <p class="info-text" style="font-size:11px;line-height:1.6;color:var(--text2)">
+            PLC/SCADA experience means hands-on control of industrial processes — programming logic controllers, building HMI screens, designing SCADA systems, configuring tags, alarms, and trending. In water/wastewater this covers pump stations, treatment trains, chemical dosing, WWTP aeration, and distribution monitoring.
+          </p>
+          <div class="chips" style="margin-top:8px">
+            <div class="chip chip-blue">Allen-Bradley</div>
+            <div class="chip chip-green">Siemens S7</div>
+            <div class="chip chip-orange">FactoryTalk View</div>
+            <div class="chip chip-warn">OSIsoft PI</div>
+            <div class="chip chip-purple">Wonderware</div>
+            <div class="chip chip-blue">Ignition SCADA</div>
+            <div class="chip chip-green">Modbus/TCP</div>
+            <div class="chip chip-orange">DNP3</div>
+            <div class="chip chip-warn">IEC 62443</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PANEL: PROCESS ============ -->
+  <div id="panel-process" class="panel">
+
+    <div class="mimic">
+      <div class="mimic-label">// SCADA MIMIC — WATER TREATMENT PLANT</div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;padding:4px 0;">
+        <div>
+          <div class="tank"><div class="tank-fill" style="height:75%"></div><div class="tank-label">T-101<br>75%</div></div>
+        </div>
+        <div class="pipe-h"></div>
+        <div class="valve open"></div>
+        <div class="pipe-h"></div>
+        <div class="pump-sym"></div>
+        <div class="pipe-h"></div>
+        <div class="valve"></div>
+        <div class="pipe-h"></div>
+        <div>
+          <div class="tank"><div class="tank-fill" style="height:42%"></div><div class="tank-label">T-102<br>42%</div></div>
+        </div>
+        <div class="pipe-h"></div>
+        <div class="sensor-sym">pH</div>
+        <div class="pipe-h"></div>
+        <div>
+          <div class="tank"><div class="tank-fill" style="height:88%"></div><div class="tank-label">T-103<br>88%</div></div>
+        </div>
+      </div>
+      <div class="mimic-readings">
+        <div class="reading">
+          <span class="reading-val" id="rv-ph">7.24</span>
+          <div class="reading-unit">pH</div>
+        </div>
+        <div class="reading">
+          <span class="reading-val" id="rv-cl" style="color:var(--warn)">2.1</span>
+          <div class="reading-unit">Cl₂ mg/L</div>
+        </div>
+        <div class="reading">
+          <span class="reading-val" id="rv-fl" style="color:var(--accent2)">12.4</span>
+          <div class="reading-unit">Flow MGD</div>
+        </div>
+        <div class="reading">
+          <span class="reading-val" id="rv-tb">0.12</span>
+          <div class="reading-unit">Turb NTU</div>
+        </div>
+        <div class="reading">
+          <span class="reading-val" id="rv-do" style="color:var(--accent3)">6.8</span>
+          <div class="reading-unit">DO mg/L</div>
+        </div>
+        <div class="reading">
+          <span class="reading-val" id="rv-ps" style="color:var(--text2)">ON</span>
+          <div class="reading-unit">Pump P-1</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Water Treatment Unit Processes</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <ul class="check-list">
+          <li><strong>Screening & Grit Removal</strong> — Automated bar screens with differential level control, belt conveyors, and bypass logic</li>
+          <li><strong>Coagulation/Flocculation</strong> — Chemical dosing via ratio control (flow-paced), jar test calibration, turbidity feedback</li>
+          <li><strong>Sedimentation</strong> — Sludge blanket level monitoring, automated sludge withdrawal timers, overflow rate calcs</li>
+          <li><strong>Filtration</strong> — Backwash sequencing (multi-step ladder logic), differential pressure alarms, filter-to-waste</li>
+          <li><strong>Disinfection</strong> — Chlorine residual control, CT calculations, UV transmittance monitoring, chemical fail-safes</li>
+          <li><strong>Pumping Stations</strong> — Duty/standby logic, lead/lag rotation, VFD speed control, wet well level management</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Wastewater (WWTP) Processes</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <ul class="check-list">
+          <li><strong>Headworks</strong> — Influent pump station, screenings compactor control, grit classifier automation</li>
+          <li><strong>Aeration Basins</strong> — DO cascade control loops, air flow modulation via blower VFDs, MLSS feedback</li>
+          <li><strong>Secondary Clarifiers</strong> — RAS/WAS pump control, sludge blanket management, recycle ratio logic</li>
+          <li><strong>MBR/SBR</strong> — Phase-based sequencing (Fill, React, Settle, Decant), membrane integrity alarms</li>
+          <li><strong>Solids Handling</strong> — Thickener, digester temperature control, biogas monitoring, dewatering automation</li>
+          <li><strong>Effluent Monitoring</strong> — Continuous permit compliance monitoring, NPDES reporting, overflow protection</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Key Instrumentation Tags</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Tag</th><th>Type</th><th>Description</th><th>Range</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>FIT-101</td><td class="tag tag-ai">AI</td><td>Influent Flow</td><td>0–20 MGD</td></tr>
+            <tr><td>LT-201</td><td class="tag tag-ai">AI</td><td>Wet Well Level</td><td>0–20 ft</td></tr>
+            <tr><td>AT-301</td><td class="tag tag-ai">AI</td><td>Chlorine Residual</td><td>0–5 mg/L</td></tr>
+            <tr><td>AT-302</td><td class="tag tag-ai">AI</td><td>pH Sensor</td><td>0–14 pH</td></tr>
+            <tr><td>AT-303</td><td class="tag tag-ai">AI</td><td>Dissolved Oxygen</td><td>0–20 mg/L</td></tr>
+            <tr><td>P-101_RUN</td><td class="tag tag-io">DI</td><td>Pump Run Status</td><td>ON/OFF</td></tr>
+            <tr><td>P-101_CMD</td><td class="tag tag-do">DO</td><td>Pump Start/Stop</td><td>ON/OFF</td></tr>
+            <tr><td>VFD-101_SP</td><td class="tag tag-ao">AO</td><td>VFD Speed Setpoint</td><td>0–60 Hz</td></tr>
+            <tr><td>V-201_POS</td><td class="tag tag-ao">AO</td><td>Valve Position</td><td>0–100%</td></tr>
+            <tr><td>TT-401</td><td class="tag tag-ai">AI</td><td>Digester Temp</td><td>0–100°C</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PANEL: PROGRAMMING ============ -->
+  <div id="panel-programming" class="panel">
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Ladder Logic — Pump Start/Stop</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="ladder">
+          <div class="rung">
+            <span style="color:var(--text3)">|</span>
+            <div style="display:flex;flex-direction:column;align-items:center">
+              <div class="rung-contact">&nbsp;|&nbsp;|&nbsp;</div>
+              <span class="rung-tag">AUTO_MODE</span>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center">
+              <div class="rung-contact">&nbsp;|&nbsp;|&nbsp;</div>
+              <span class="rung-tag">LVL_HIGH</span>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center">
+              <div class="rung-contact nc">&nbsp;|/|&nbsp;</div>
+              <span class="rung-tag">FAULT</span>
+            </div>
+            <span style="color:var(--text3);flex:1;border-bottom:1px solid var(--border)"></span>
+            <div style="display:flex;flex-direction:column;align-items:center">
+              <div class="rung-coil">( OTE )</div>
+              <span class="rung-tag">P101_CMD</span>
+            </div>
+            <span style="color:var(--text3)">|</span>
+          </div>
+          <div class="rung">
+            <span style="color:var(--text3)">|</span>
+            <div style="display:flex;flex-direction:column;align-items:center">
+              <div class="rung-contact">&nbsp;|&nbsp;|&nbsp;</div>
+              <span class="rung-tag">P101_CMD</span>
+            </div>
+            <span style="color:var(--text3);font-size:10px;color:var(--text3)">&nbsp;{SEAL}&nbsp;</span>
+            <div style="display:flex;flex-direction:column;align-items:center">
+              <div class="rung-contact nc">&nbsp;|/|&nbsp;</div>
+              <span class="rung-tag">LVL_LOW</span>
+            </div>
+            <span style="color:var(--text3);flex:1;border-bottom:1px solid var(--border)"></span>
+            <div style="display:flex;flex-direction:column;align-items:center">
+              <div class="rung-coil">( OTE )</div>
+              <span class="rung-tag">P101_CMD</span>
+            </div>
+            <span style="color:var(--text3)">|</span>
+          </div>
+        </div>
+        <div class="info-block">
+          <div class="info-title">Rung Logic</div>
+          <p class="info-text">Auto mode + high level + no fault → energize pump coil. Seal rung holds pump ON until low-level reached. Standard duty/standby pattern for wet well control.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Structured Text — PID Chlorine Dosing</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="code-block"><span class="cm">// Chlorine residual PID — IEC 61131-3 ST</span>
+<span class="kw">PROGRAM</span> <span class="fn">ChlorineDose</span>
+<span class="kw">VAR</span>
+  pid_cl   : <span class="tag2">PID_INCR</span>;
+  cl_sp    : <span class="tag2">REAL</span> := <span class="val">2.0</span>;   <span class="cm">// mg/L setpoint</span>
+  cl_pv    : <span class="tag2">REAL</span>;           <span class="cm">// AT-301 analog input</span>
+  dose_out : <span class="tag2">REAL</span>;           <span class="cm">// to AO pump speed</span>
+<span class="kw">END_VAR</span>
+
+pid_cl.<span class="fn">SetPoint</span> := cl_sp;
+pid_cl.<span class="fn">ProcessVal</span> := cl_pv;
+pid_cl.<span class="fn">Kp</span> := <span class="val">1.5</span>;
+pid_cl.<span class="fn">Ti</span> := <span class="val">30.0</span>; <span class="cm">// integral time sec</span>
+pid_cl.<span class="fn">Td</span> := <span class="val">5.0</span>;
+
+<span class="kw">IF</span> AUTO_MODE <span class="kw">AND NOT</span> FAULT_CL <span class="kw">THEN</span>
+  pid_cl.<span class="fn">Enable</span> := <span class="val">TRUE</span>;
+  dose_out := pid_cl.<span class="fn">Output</span>;
+<span class="kw">ELSE</span>
+  dose_out := <span class="val">0.0</span>;
+<span class="kw">END_IF</span>
+
+<span class="cm">// Clamp output 0–100%</span>
+dose_out := <span class="fn">LIMIT</span>(<span class="val">0.0</span>, dose_out, <span class="val">100.0</span>);
+</div>
+        <div class="info-block success">
+          <div class="info-title">PID Tuning Tips</div>
+          <p class="info-text">Start with Kp=1.0, Ti=60s for slow chemical processes. Use bump test / Ziegler-Nichols. Always clamp and track mode for bumpless transfer.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Function Block — SBR Sequencer</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="code-block"><span class="cm">// SBR Phase Sequencer — Structured Text</span>
+<span class="kw">CASE</span> sbr_state <span class="kw">OF</span>
+
+<span class="val">0</span>: <span class="cm">// IDLE</span>
+   <span class="kw">IF</span> START_CMD <span class="kw">THEN</span> sbr_state := <span class="val">1</span>; <span class="kw">END_IF</span>
+
+<span class="val">1</span>: <span class="cm">// FILL</span>
+   FILL_VALVE := <span class="val">TRUE</span>;
+   phase_timer(<span class="fn">IN</span>:=<span class="val">TRUE</span>, <span class="fn">PT</span>:=T#<span class="val">45m</span>);
+   <span class="kw">IF</span> phase_timer.Q <span class="kw">THEN</span>
+     sbr_state := <span class="val">2</span>;
+     phase_timer(<span class="fn">IN</span>:=<span class="val">FALSE</span>);
+   <span class="kw">END_IF</span>
+
+<span class="val">2</span>: <span class="cm">// REACT — aeration</span>
+   BLOWER_RUN := <span class="val">TRUE</span>;
+   phase_timer(<span class="fn">IN</span>:=<span class="val">TRUE</span>, <span class="fn">PT</span>:=T#<span class="val">4h</span>);
+   <span class="kw">IF</span> phase_timer.Q <span class="kw">OR</span> DO_PV >= <span class="val">3.0</span> <span class="kw">THEN</span>
+     sbr_state := <span class="val">3</span>; <span class="kw">END_IF</span>
+
+<span class="val">3</span>: <span class="cm">// SETTLE</span>
+   BLOWER_RUN := <span class="val">FALSE</span>;
+   <span class="cm">// 1.5hr quiescent period</span>
+
+<span class="val">4</span>: <span class="cm">// DECANT</span>
+   DECANT_WEIR := <span class="val">TRUE</span>;
+<span class="kw">END_CASE</span>
+</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Communication Protocols 2026</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <table class="data-table">
+          <thead><tr><th>Protocol</th><th>Use Case</th><th>Layer</th></tr></thead>
+          <tbody>
+            <tr><td style="color:var(--accent)">EtherNet/IP</td><td>AB PLC to HMI/SCADA</td><td style="color:var(--accent3)">Field</td></tr>
+            <tr><td style="color:var(--warn)">DNP3 SAV6</td><td>RTU to SCADA, secure auth</td><td style="color:var(--accent3)">OT WAN</td></tr>
+            <tr><td style="color:var(--accent2)">Modbus TCP</td><td>Legacy RTU integration</td><td style="color:var(--text2)">Field</td></tr>
+            <tr><td style="color:var(--accent)">MQTT Sparkplug B</td><td>IIoT edge to cloud</td><td style="color:#aa77ff">Cloud</td></tr>
+            <tr><td style="color:var(--accent3)">OPC UA</td><td>Cross-platform data model</td><td style="color:#aa77ff">Enterprise</td></tr>
+            <tr><td style="color:#aa77ff">IEC 61850</td><td>Substation automation</td><td style="color:var(--text2)">Utility</td></tr>
+            <tr><td style="color:var(--warn)">PROFINET</td><td>Siemens field devices</td><td style="color:var(--accent3)">Field</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PANEL: SKILLS ============ -->
+  <div id="panel-skills" class="panel">
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Core Competency Matrix</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="skill-matrix" id="skillMatrix">
+          <!-- populated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Platform Proficiencies</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="progress-row">
+          <div class="progress-label">Allen-Bradley / RSL</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:90%;background:var(--accent)"></div></div>
+          <div class="progress-val" style="color:var(--accent)">Expert</div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label">Siemens TIA Portal</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:75%;background:var(--accent3)"></div></div>
+          <div class="progress-val" style="color:var(--accent3)">Adv.</div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label">Inductive Ignition</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:85%;background:var(--accent)"></div></div>
+          <div class="progress-val" style="color:var(--accent)">Expert</div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label">FactoryTalk View</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:80%;background:var(--accent3)"></div></div>
+          <div class="progress-val" style="color:var(--accent3)">Adv.</div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label">OSIsoft PI / AF</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:70%;background:var(--warn)"></div></div>
+          <div class="progress-val" style="color:var(--warn)">Prof.</div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label">Wonderware/AVEVA</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:65%;background:var(--warn)"></div></div>
+          <div class="progress-val" style="color:var(--warn)">Prof.</div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label">ICS Cybersecurity</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:60%;background:var(--accent2)"></div></div>
+          <div class="progress-val" style="color:var(--accent2)">Int.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">2026 Emerging Skills</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <ul class="check-list">
+          <li><strong>Digital Twin Integration</strong> — Process simulation with live SCADA data overlay, predictive maintenance</li>
+          <li><strong>ML Anomaly Detection</strong> — AI-assisted alarm management, pattern recognition for equipment health</li>
+          <li><strong>OT Cybersecurity (IEC 62443)</strong> — Network segmentation, ISA/IEC 62443 compliance, asset inventories</li>
+          <li><strong>Edge Computing</strong> — Ignition Edge, MQTT Sparkplug B, Azure IoT Hub for remote sites</li>
+          <li><strong>Python for SCADA</strong> — PI AF analytics, data historian queries, automated reporting scripts</li>
+          <li><strong>IIoT Sensor Integration</strong> — LoRaWAN wireless sensors, cellular RTUs, remote telemetry</li>
+          <li><strong>SCADA-in-Cloud</strong> — Cloud-hosted SCADA, Azure Arc, hybrid OT/IT architectures</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PANEL: ALARMS ============ -->
+  <div id="panel-alarms" class="panel">
+
+    <div class="info-block warn">
+      <div class="info-title">⚡ ISA-18.2 Alarm Philosophy 2026</div>
+      <p class="info-text">Max 1 alarm per 10 min during normal ops. Alarm rationalization, shelving, and suppression management are key competencies. Target: &lt;150 standing alarms per operator.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Active Alarm Display</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="alarm-list">
+          <div class="alarm high">
+            <div class="alarm-icon">🚨</div>
+            <div class="alarm-content">
+              <div class="alarm-title">HIGH HIGH — Wet Well Level</div>
+              <div class="alarm-desc">LT-201 exceeded 18.5 ft setpoint. P-102 Standby pump failed to start. Manual intervention required.</div>
+              <div class="alarm-meta">TAG: LT-201 · 14:32:07 · UNACK · PRIORITY 1</div>
+            </div>
+          </div>
+          <div class="alarm medium">
+            <div class="alarm-icon">⚠️</div>
+            <div class="alarm-content">
+              <div class="alarm-title">HIGH — Chlorine Residual</div>
+              <div class="alarm-desc">AT-301 reading 2.8 mg/L, above 2.5 mg/L high limit. Check dosing pump calibration and jar test results.</div>
+              <div class="alarm-meta">TAG: AT-301 · 14:28:44 · UNACK · PRIORITY 2</div>
+            </div>
+          </div>
+          <div class="alarm low">
+            <div class="alarm-icon">ℹ️</div>
+            <div class="alarm-content">
+              <div class="alarm-title">LOW — Filter #3 Differential</div>
+              <div class="alarm-desc">dP-303 below 2.0 psi low warning. Filter may need inspection. Backwash cycle queued.</div>
+              <div class="alarm-meta">TAG: dP-303 · 14:15:21 · ACKED · PRIORITY 3</div>
+            </div>
+          </div>
+          <div class="alarm medium">
+            <div class="alarm-icon">⚠️</div>
+            <div class="alarm-content">
+              <div class="alarm-title">COMM FAULT — RTU Site 7</div>
+              <div class="alarm-desc">Remote pump station telemetry offline. Last contact 18 min ago. Check cellular modem and 4G signal.</div>
+              <div class="alarm-meta">TAG: RTU-007 · 14:14:05 · UNACK · PRIORITY 2</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Alarm Response Procedures</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <ul class="check-list">
+          <li><strong>Wet Well High-High:</strong> Switch to manual, start standby pump, check float switches, notify on-call operator, log in CMMS</li>
+          <li><strong>Chlorine Out-of-Spec:</strong> Check analyzer calibration, grab sample, adjust dosing setpoint, review flow data, log deviation</li>
+          <li><strong>Communication Loss:</strong> Ping RTU, check power and signal, verify last known state, dispatch if no response in 30 min</li>
+          <li><strong>PLC Fault:</strong> Review fault code, check I/O diagnostics, clear minor faults, document in logbook, escalate if persistent</li>
+          <li><strong>VFD Fault:</strong> Check drive status screen, verify cooling fan, inspect for overcurrent or ground fault, reset per OEM SOP</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PANEL: CAREER ============ -->
+  <div id="panel-career" class="panel">
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Career Progression Timeline</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="timeline">
+          <div class="tl-item">
+            <div class="tl-year">ENTRY · 0–2 YRS</div>
+            <div class="tl-title">Controls Technician / I&amp;C Tech</div>
+            <div class="tl-desc">Basic ladder logic edits, HMI configuration, instrument calibration, loop drawings, loop checks, site commissioning support.</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-year">MID · 2–5 YRS</div>
+            <div class="tl-title">Controls/SCADA Engineer</div>
+            <div class="tl-desc">Full PLC program development, SCADA screen design, I/O mapping, FAT/SAT testing, P&amp;ID redlines, historian configuration.</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-year">SENIOR · 5–10 YRS</div>
+            <div class="tl-title">Senior Controls Engineer</div>
+            <div class="tl-desc">System architecture, network design, functional specs, lead commissioning, cybersecurity assessments, client management, mentoring.</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-year">PRINCIPAL · 10+ YRS</div>
+            <div class="tl-title">Principal / Controls Lead / PM</div>
+            <div class="tl-desc">Technology selection, enterprise SCADA strategy, design standards, bid review, PM for multi-million dollar projects, AWWA/WEF engagement.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Certifications &amp; Standards 2026</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <table class="data-table">
+          <thead><tr><th>Cert / Standard</th><th>Body</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td style="color:var(--accent)">CCST / CAP</td><td>ISA</td><td style="color:var(--accent3)">High</td></tr>
+            <tr><td style="color:var(--accent3)">PE (Control Systems)</td><td>NCEES</td><td style="color:var(--accent3)">Very High</td></tr>
+            <tr><td style="color:var(--warn)">IEC 62443 Practitioner</td><td>ISAGCA</td><td style="color:var(--accent3)">High 2026</td></tr>
+            <tr><td style="color:var(--accent2)">Rockwell ControlLogix</td><td>Rockwell</td><td style="color:var(--warn)">Medium</td></tr>
+            <tr><td style="color:var(--accent2)">Siemens TIA Certification</td><td>Siemens</td><td style="color:var(--warn)">Medium</td></tr>
+            <tr><td style="color:var(--accent)">Ignition Core/Gold</td><td>Inductive Auto.</td><td style="color:var(--warn)">Medium</td></tr>
+            <tr><td style="color:var(--text2)">AWWA 10-States Stds</td><td>AWWA</td><td style="color:var(--warn)">Regulatory</td></tr>
+            <tr><td style="color:var(--text2)">NIST SP 800-82 Rev3</td><td>NIST</td><td style="color:var(--accent3)">ICS Sec</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Salary Benchmarks — 2026 US</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="progress-row">
+          <div class="progress-label">I&amp;C Technician</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:40%;background:var(--text2)"></div></div>
+          <div class="progress-val" style="color:var(--text2)">$55-75k</div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label">Controls Engineer</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:60%;background:var(--accent)"></div></div>
+          <div class="progress-val" style="color:var(--accent)">$85-110k</div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label">Sr. Controls Engr.</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:75%;background:var(--accent3)"></div></div>
+          <div class="progress-val" style="color:var(--accent3)">$110-140k</div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label">Principal / Lead</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:88%;background:var(--warn)"></div></div>
+          <div class="progress-val" style="color:var(--warn)">$130-180k</div>
+        </div>
+      </div>
+      <div class="info-block success" style="margin-top:6px">
+        <div class="info-title">💡 2026 Market Insight</div>
+        <p class="info-text">ICS cybersecurity skills command +$15-25k premium. Ignition SCADA + Python combo is the hottest skillset. Remote-site RTU experience and fiber/cellular networking skills in high demand at utilities.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PANEL: DOSING ============ -->
+  <div id="panel-dosing" class="panel">
+
+    <div class="info-block">
+      <div class="info-title">⚗️ Chemical Dosing Calculator — Flow-Paced Control</div>
+      <p class="info-text">Calculate real-time chemical feed rates for coagulant, chlorine, and polymer based on plant flow. All outputs link to SCADA AO tags driving metering pump VFDs.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Live Dose Calculator</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <div style="display:grid;gap:8px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <div>
+              <div class="card-label" style="margin-bottom:4px">Plant Flow (MGD)</div>
+              <input id="dc-flow" type="number" value="12.4" step="0.1"
+                style="width:100%;background:var(--bg);border:1px solid var(--accent);color:var(--accent);font-family:var(--mono);font-size:13px;padding:5px 7px;outline:none;"
+                oninput="calcDose()">
+            </div>
+            <div>
+              <div class="card-label" style="margin-bottom:4px">Turb. (NTU)</div>
+              <input id="dc-turb" type="number" value="12" step="1"
+                style="width:100%;background:var(--bg);border:1px solid var(--warn);color:var(--warn);font-family:var(--mono);font-size:13px;padding:5px 7px;outline:none;"
+                oninput="calcDose()">
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;">
+            <div>
+              <div class="card-label" style="margin-bottom:4px">Alum Dose (mg/L)</div>
+              <input id="dc-alum" type="number" value="15" step="1"
+                style="width:100%;background:var(--bg);border:1px solid var(--accent2);color:var(--accent2);font-family:var(--mono);font-size:12px;padding:5px 6px;outline:none;"
+                oninput="calcDose()">
+            </div>
+            <div>
+              <div class="card-label" style="margin-bottom:4px">Cl₂ Dose (mg/L)</div>
+              <input id="dc-cl" type="number" value="2.0" step="0.1"
+                style="width:100%;background:var(--bg);border:1px solid var(--accent3);color:var(--accent3);font-family:var(--mono);font-size:12px;padding:5px 6px;outline:none;"
+                oninput="calcDose()">
+            </div>
+            <div>
+              <div class="card-label" style="margin-bottom:4px">Polymer (mg/L)</div>
+              <input id="dc-poly" type="number" value="0.5" step="0.1"
+                style="width:100%;background:var(--bg);border:1px solid #aa77ff;color:#aa77ff;font-family:var(--mono);font-size:12px;padding:5px 6px;outline:none;"
+                oninput="calcDose()">
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:8px;background:var(--bg);border:1px solid var(--border);padding:8px;">
+          <div class="process-title" style="margin-bottom:6px">// CALCULATED FEED RATES → SCADA AO OUTPUTS</div>
+          <div class="card-grid">
+            <div class="card">
+              <div class="card-label">Alum Feed</div>
+              <div class="card-value orange" id="dc-out-alum">—</div>
+              <div style="font-size:8px;color:var(--text3);margin-top:2px">lb/day → AO: FCV-201</div>
+            </div>
+            <div class="card">
+              <div class="card-label">Chlorine Feed</div>
+              <div class="card-value green" id="dc-out-cl">—</div>
+              <div style="font-size:8px;color:var(--text3);margin-top:2px">lb/day → AO: FCV-301</div>
+            </div>
+            <div class="card">
+              <div class="card-label">Polymer Feed</div>
+              <div class="card-value" id="dc-out-poly">—</div>
+              <div style="font-size:8px;color:var(--text3);margin-top:2px">lb/day → AO: FCV-401</div>
+            </div>
+            <div class="card">
+              <div class="card-label">Alum Pump %</div>
+              <div class="card-value orange" id="dc-vfd-alum">—</div>
+              <div style="font-size:8px;color:var(--text3);margin-top:2px">VFD Setpoint</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">PLC Structured Text — Flow-Paced Dosing</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="code-block"><span class="cm">// Flow-paced chemical dosing — IEC 61131-3 ST</span>
+<span class="cm">// Alum metering pump speed = f(flow, dose_setpoint)</span>
+<span class="kw">PROGRAM</span> <span class="fn">ChemDosing</span>
+<span class="kw">VAR</span>
+  flow_mgd     : <span class="tag2">REAL</span>;      <span class="cm">// FIT-101 analog input</span>
+  alum_dose_sp : <span class="tag2">REAL</span> := <span class="val">15.0</span>; <span class="cm">// mg/L from HMI setpoint</span>
+  cl_dose_sp   : <span class="tag2">REAL</span> := <span class="val">2.0</span>;
+  pump_max_gpd : <span class="tag2">REAL</span> := <span class="val">500.0</span>; <span class="cm">// pump capacity gal/day</span>
+  alum_conc    : <span class="tag2">REAL</span> := <span class="val">48.0</span>;  <span class="cm">// % solution strength</span>
+
+  alum_lbday   : <span class="tag2">REAL</span>;
+  alum_gpd     : <span class="tag2">REAL</span>;
+  alum_pct     : <span class="tag2">REAL</span>;      <span class="cm">// → AO VFD setpoint</span>
+<span class="kw">END_VAR</span>
+
+<span class="cm">// lb/day = flow(MGD) × dose(mg/L) × 8.34</span>
+alum_lbday := flow_mgd * alum_dose_sp * <span class="val">8.34</span>;
+
+<span class="cm">// Convert to GPD of solution</span>
+alum_gpd := alum_lbday / (alum_conc / <span class="val">100.0</span> * <span class="val">8.34</span>);
+
+<span class="cm">// Scale to pump VFD 0–100%</span>
+alum_pct := <span class="fn">LIMIT</span>(<span class="val">0.0</span>,
+  (alum_gpd / pump_max_gpd) * <span class="val">100.0</span>, <span class="val">100.0</span>);
+
+<span class="kw">IF</span> AUTO_MODE <span class="kw">AND NOT</span> LOW_CHEMICAL_ALARM <span class="kw">THEN</span>
+  AO_ALUM_PUMP := alum_pct;
+<span class="kw">ELSE</span>
+  AO_ALUM_PUMP := <span class="val">0.0</span>;
+  CHEM_FAULT_ALARM := <span class="val">TRUE</span>;
+<span class="kw">END_IF</span>
+</div>
+        <div class="info-block warn">
+          <div class="info-title">⚠️ Key Formula</div>
+          <p class="info-text">Feed Rate (lb/day) = Flow (MGD) × Dose (mg/L) × 8.34. Always verify with jar test. Add ±10% safety margin for turbidity spikes. Log all dose changes in SCADA event journal.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Chemical Types &amp; SCADA Interlocks</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <table class="data-table">
+          <thead><tr><th>Chemical</th><th>Control Mode</th><th>Fail-Safe</th><th>Alarm Tag</th></tr></thead>
+          <tbody>
+            <tr><td style="color:var(--accent2)">Alum / PAC</td><td>Flow-paced + turb trim</td><td>Pump stop</td><td>LOW_ALUM</td></tr>
+            <tr><td style="color:var(--accent3)">Sodium Hypochlorite</td><td>Residual PID feedback</td><td>Valve close</td><td>HI_CL2</td></tr>
+            <tr><td style="color:#aa77ff">Polymer (Cat/An)</td><td>Ratio to alum dose</td><td>Pump stop</td><td>LOW_POLY</td></tr>
+            <tr><td style="color:var(--warn)">Caustic (NaOH)</td><td>pH PID cascade</td><td>Valve close</td><td>HI_PH</td></tr>
+            <tr><td style="color:var(--accent)">CO₂ (pH lower)</td><td>pH PID cascade</td><td>Valve close</td><td>LO_PH</td></tr>
+            <tr><td style="color:var(--text2)">Fluoride</td><td>Flow-paced fixed ratio</td><td>Pump stop</td><td>HI_F_DOSE</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PANEL: AERATION ============ -->
+  <div id="panel-aeration" class="panel">
+
+    <div class="info-block success">
+      <div class="info-title">🌀 Aeration Control — DO Cascade PID + Blower VFD</div>
+      <p class="info-text">Dissolved oxygen cascade control is the most energy-intensive loop in a WWTP. Proper tuning reduces blower energy 20–35%. Master loop: DO setpoint → air flow setpoint. Slave loop: air flow → VFD speed.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">DO Cascade Control — Live Simulator</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
+          <div>
+            <div class="card-label" style="margin-bottom:4px">DO Setpoint (mg/L)</div>
+            <input id="aer-do-sp" type="number" value="2.0" step="0.1" min="0.5" max="6"
+              style="width:100%;background:var(--bg);border:1px solid var(--accent3);color:var(--accent3);font-family:var(--mono);font-size:13px;padding:5px 7px;outline:none;"
+              oninput="calcAeration()">
+          </div>
+          <div>
+            <div class="card-label" style="margin-bottom:4px">DO Process Value</div>
+            <div id="aer-do-pv"
+              style="background:var(--bg);border:1px solid var(--border);color:var(--accent3);font-family:var(--mono);font-size:16px;padding:5px 7px;font-weight:700">
+              1.84 mg/L
+            </div>
+          </div>
+          <div>
+            <div class="card-label" style="margin-bottom:4px">Basin Flow (MGD)</div>
+            <input id="aer-flow" type="number" value="8.5" step="0.5"
+              style="width:100%;background:var(--bg);border:1px solid var(--accent);color:var(--accent);font-family:var(--mono);font-size:13px;padding:5px 7px;outline:none;"
+              oninput="calcAeration()">
+          </div>
+          <div>
+            <div class="card-label" style="margin-bottom:4px">MLSS (mg/L)</div>
+            <input id="aer-mlss" type="number" value="2800" step="100"
+              style="width:100%;background:var(--bg);border:1px solid var(--warn);color:var(--warn);font-family:var(--mono);font-size:13px;padding:5px 7px;outline:none;"
+              oninput="calcAeration()">
+          </div>
+        </div>
+        <div style="background:var(--bg);border:1px solid var(--border);padding:8px;">
+          <div class="process-title" style="margin-bottom:6px">// BLOWER CONTROL OUTPUT</div>
+          <div class="card-grid">
+            <div class="card">
+              <div class="card-label">Air Flow SP</div>
+              <div class="card-value" id="aer-airflow">—</div>
+              <div style="font-size:8px;color:var(--text3);margin-top:2px">SCFM → FIC-501</div>
+            </div>
+            <div class="card">
+              <div class="card-label">Blower VFD %</div>
+              <div class="card-value green" id="aer-vfd">—</div>
+              <div style="font-size:8px;color:var(--text3);margin-top:2px">AO → BLW-501</div>
+            </div>
+            <div class="card">
+              <div class="card-label">O₂ Demand</div>
+              <div class="card-value warn" id="aer-o2">—</div>
+              <div style="font-size:8px;color:var(--text3);margin-top:2px">lb O₂/day</div>
+            </div>
+            <div class="card">
+              <div class="card-label">Energy Est.</div>
+              <div class="card-value orange" id="aer-kwh">—</div>
+              <div style="font-size:8px;color:var(--text3);margin-top:2px">kWh/day</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">PLC Code — DO Cascade PID</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="code-block"><span class="cm">// DO Cascade Control — Master/Slave PIDs</span>
+<span class="kw">PROGRAM</span> <span class="fn">AerationControl</span>
+<span class="kw">VAR</span>
+  pid_do    : <span class="tag2">PID_INCR</span>; <span class="cm">// master — DO controller</span>
+  pid_af    : <span class="tag2">PID_INCR</span>; <span class="cm">// slave  — airflow controller</span>
+  do_sp     : <span class="tag2">REAL</span> := <span class="val">2.0</span>; <span class="cm">// DO setpoint mg/L (HMI)</span>
+  do_pv     : <span class="tag2">REAL</span>;  <span class="cm">// AT-501 dissolved oxygen</span>
+  af_sp     : <span class="tag2">REAL</span>;  <span class="cm">// airflow setpoint SCFM</span>
+  af_pv     : <span class="tag2">REAL</span>;  <span class="cm">// FT-501 airflow meter</span>
+  blwr_spd  : <span class="tag2">REAL</span>;  <span class="cm">// 0–100% → blower VFD AO</span>
+  af_min    : <span class="tag2">REAL</span> := <span class="val">200.0</span>; <span class="cm">// min airflow SCFM</span>
+  af_max    : <span class="tag2">REAL</span> := <span class="val">1500.0</span>;
+<span class="kw">END_VAR</span>
+
+<span class="cm">// Master PID — DO error → airflow setpoint</span>
+pid_do.<span class="fn">SetPoint</span>    := do_sp;
+pid_do.<span class="fn">ProcessVal</span>  := do_pv;
+pid_do.<span class="fn">Kp</span> := <span class="val">80.0</span>; <span class="cm">// scaled to SCFM output</span>
+pid_do.<span class="fn">Ti</span> := <span class="val">120.0</span>;
+pid_do.<span class="fn">Enable</span> := AUTO_MODE;
+
+af_sp := <span class="fn">LIMIT</span>(af_min, pid_do.<span class="fn">Output</span>, af_max);
+
+<span class="cm">// Slave PID — airflow error → VFD speed</span>
+pid_af.<span class="fn">SetPoint</span>    := af_sp;
+pid_af.<span class="fn">ProcessVal</span>  := af_pv;
+pid_af.<span class="fn">Kp</span> := <span class="val">1.2</span>;
+pid_af.<span class="fn">Ti</span> := <span class="val">20.0</span>;
+pid_af.<span class="fn">Enable</span> := AUTO_MODE;
+
+blwr_spd := <span class="fn">LIMIT</span>(<span class="val">20.0</span>, pid_af.<span class="fn">Output</span>, <span class="val">100.0</span>);
+AO_BLOWER_VFD := blwr_spd;
+
+<span class="cm">// Low DO emergency alarm</span>
+<span class="kw">IF</span> do_pv &lt; <span class="val">0.5</span> <span class="kw">THEN</span>
+  ALARM_LOW_DO := <span class="val">TRUE</span>;
+  blwr_spd := <span class="val">100.0</span>; <span class="cm">// override to max air</span>
+<span class="kw">END_IF</span>
+</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Aeration System Calculations</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <table class="data-table">
+          <thead><tr><th>Parameter</th><th>Formula</th><th>Typical Range</th></tr></thead>
+          <tbody>
+            <tr><td style="color:var(--accent3)">O₂ Demand</td><td style="font-family:var(--mono);font-size:9px">BOD × Flow × 8.34 × 1.5</td><td>500–5000 lb/day</td></tr>
+            <tr><td style="color:var(--accent)">SRT (days)</td><td style="font-family:var(--mono);font-size:9px">TSS_basin / WAS_rate</td><td>5–20 days</td></tr>
+            <tr><td style="color:var(--warn)">F/M Ratio</td><td style="font-family:var(--mono);font-size:9px">BOD_in / (MLVSS × Vol)</td><td>0.05–0.3 lb/lb·d</td></tr>
+            <tr><td style="color:var(--accent2)">HRT (hrs)</td><td style="font-family:var(--mono);font-size:9px">Basin_Vol / Flow_Rate</td><td>4–8 hours</td></tr>
+            <tr><td style="color:#aa77ff">Air:Water Ratio</td><td style="font-family:var(--mono);font-size:9px">Air_SCFM / Flow_GPM</td><td>15:1 – 20:1</td></tr>
+          </tbody>
+        </table>
+        <div class="info-block" style="margin-top:6px">
+          <div class="info-title">PID Tuning for DO Control</div>
+          <p class="info-text">DO loops are slow (τ ≈ 5–15 min). Use large Ti (60–180s). Avoid derivative on noisy DO probes. Minimum airflow override prevents septicity. Ammonia-based aeration control (ABAC) is 2026 best practice.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PANEL: SLUDGE ============ -->
+  <div id="panel-sludge" class="panel">
+
+    <div class="info-block">
+      <div class="info-title">🏗️ Sludge Management — Thickening · Digestion · Dewatering</div>
+      <p class="info-text">Solids handling represents 40–60% of WWTP O&M costs. PLC/SCADA controls every stage: gravity thickener torque, digester temperature/mixing, centrifuge polymer dosing, biogas utilization.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Sludge Flow Mass Balance Calculator</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
+          <div>
+            <div class="card-label" style="margin-bottom:4px">Influent TSS (mg/L)</div>
+            <input id="sl-tss" type="number" value="220" step="10"
+              style="width:100%;background:var(--bg);border:1px solid var(--accent);color:var(--accent);font-family:var(--mono);font-size:13px;padding:5px 7px;outline:none;"
+              oninput="calcSludge()">
+          </div>
+          <div>
+            <div class="card-label" style="margin-bottom:4px">Plant Flow (MGD)</div>
+            <input id="sl-flow" type="number" value="8.5" step="0.5"
+              style="width:100%;background:var(--bg);border:1px solid var(--accent3);color:var(--accent3);font-family:var(--mono);font-size:13px;padding:5px 7px;outline:none;"
+              oninput="calcSludge()">
+          </div>
+          <div>
+            <div class="card-label" style="margin-bottom:4px">Sludge Solids %</div>
+            <input id="sl-pct" type="number" value="2.5" step="0.5"
+              style="width:100%;background:var(--bg);border:1px solid var(--warn);color:var(--warn);font-family:var(--mono);font-size:13px;padding:5px 7px;outline:none;"
+              oninput="calcSludge()">
+          </div>
+          <div>
+            <div class="card-label" style="margin-bottom:4px">VS/TS Ratio</div>
+            <input id="sl-vs" type="number" value="0.75" step="0.05"
+              style="width:100%;background:var(--bg);border:1px solid var(--accent2);color:var(--accent2);font-family:var(--mono);font-size:13px;padding:5px 7px;outline:none;"
+              oninput="calcSludge()">
+          </div>
+        </div>
+        <div style="background:var(--bg);border:1px solid var(--border);padding:8px;">
+          <div class="process-title" style="margin-bottom:6px">// MASS BALANCE OUTPUTS</div>
+          <div class="card-grid">
+            <div class="card">
+              <div class="card-label">TSS Load</div>
+              <div class="card-value" id="sl-load">—</div>
+              <div style="font-size:8px;color:var(--text3);margin-top:2px">lb/day</div>
+            </div>
+            <div class="card">
+              <div class="card-label">Sludge Volume</div>
+              <div class="card-value orange" id="sl-vol">—</div>
+              <div style="font-size:8px;color:var(--text3);margin-top:2px">GPD raw sludge</div>
+            </div>
+            <div class="card">
+              <div class="card-label">Biogas Est.</div>
+              <div class="card-value green" id="sl-gas">—</div>
+              <div style="font-size:8px;color:var(--text3);margin-top:2px">ft³/day</div>
+            </div>
+            <div class="card">
+              <div class="card-label">Digester HRT</div>
+              <div class="card-value warn" id="sl-hrt">—</div>
+              <div style="font-size:8px;color:var(--text3);margin-top:2px">days (target 20)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">PLC Code — Digester Temperature Control</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="code-block"><span class="cm">// Anaerobic digester temperature control</span>
+<span class="cm">// Mesophilic target: 95–98°F (35–37°C)</span>
+<span class="kw">PROGRAM</span> <span class="fn">DigesterTempControl</span>
+<span class="kw">VAR</span>
+  pid_temp  : <span class="tag2">PID_INCR</span>;
+  temp_sp   : <span class="tag2">REAL</span> := <span class="val">35.5</span>; <span class="cm">// °C setpoint</span>
+  temp_pv   : <span class="tag2">REAL</span>;  <span class="cm">// TT-601 thermocouple</span>
+  hx_valve  : <span class="tag2">REAL</span>;  <span class="cm">// heat exchanger valve AO</span>
+  gas_pres  : <span class="tag2">REAL</span>;  <span class="cm">// PT-601 biogas pressure</span>
+  gas_flow  : <span class="tag2">REAL</span>;  <span class="cm">// FT-601 biogas flow</span>
+  mix_run   : <span class="tag2">BOOL</span>;  <span class="cm">// mixer motor DI status</span>
+<span class="kw">END_VAR</span>
+
+<span class="cm">// Temperature PID → heat exchanger valve</span>
+pid_temp.<span class="fn">SetPoint</span>   := temp_sp;
+pid_temp.<span class="fn">ProcessVal</span> := temp_pv;
+pid_temp.<span class="fn">Kp</span> := <span class="val">2.0</span>;
+pid_temp.<span class="fn">Ti</span> := <span class="val">300.0</span>; <span class="cm">// slow thermal process</span>
+pid_temp.<span class="fn">Enable</span> := <span class="val">TRUE</span>;
+hx_valve := <span class="fn">LIMIT</span>(<span class="val">0.0</span>, pid_temp.<span class="fn">Output</span>, <span class="val">100.0</span>);
+
+<span class="cm">// Biogas over-pressure protection</span>
+<span class="kw">IF</span> gas_pres > <span class="val">12.0</span> <span class="kw">THEN</span>      <span class="cm">// inches W.C.</span>
+  FLARE_OPEN := <span class="val">TRUE</span>;
+  ALARM_GAS_HI := <span class="val">TRUE</span>;
+<span class="kw">ELSIF</span> gas_pres &lt; <span class="val">2.0</span> <span class="kw">THEN</span>
+  ALARM_GAS_LO := <span class="val">TRUE</span>;
+<span class="kw">END_IF</span>
+
+<span class="cm">// Mixer fail-to-safe interlock</span>
+<span class="kw">IF NOT</span> mix_run <span class="kw">THEN</span>
+  ALARM_MIX_FAIL := <span class="val">TRUE</span>;
+  hx_valve := <span class="val">0.0</span>; <span class="cm">// stop heating if no mix</span>
+<span class="kw">END_IF</span>
+</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Solids Process Control Points</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <table class="data-table">
+          <thead><tr><th>Process</th><th>Control Variable</th><th>SCADA Tag</th><th>Target</th></tr></thead>
+          <tbody>
+            <tr><td style="color:var(--accent)">Gravity Thickener</td><td>Torque limit + WAS flow</td><td>TQ-701 / FIC-701</td><td>3–5% TS</td></tr>
+            <tr><td style="color:var(--accent3)">DAF Thickener</td><td>Air:Solids ratio, polymer</td><td>FIC-711 / FIC-712</td><td>4–6% TS</td></tr>
+            <tr><td style="color:var(--warn)">Anaerobic Digester</td><td>Temp PID, gas pressure</td><td>TIC-601 / PIC-601</td><td>35°C, 20d HRT</td></tr>
+            <tr><td style="color:var(--accent2)">Centrifuge</td><td>Bowl speed, polymer dose</td><td>SPD-801 / FIC-801</td><td>>20% DS cake</td></tr>
+            <tr><td style="color:#aa77ff">Belt Filter Press</td><td>Belt speed, tension, wash</td><td>SPD-811 / PIC-811</td><td>>18% DS cake</td></tr>
+            <tr><td style="color:var(--text2)">Biogas Utilization</td><td>Flare/CHP valve priority</td><td>FCV-901 / FCV-902</td><td>Max CHP first</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PANEL: NPDES ============ -->
+  <div id="panel-npdes" class="panel">
+
+    <div class="info-block danger">
+      <div class="info-title">⚖️ NPDES Permit Compliance — 40 CFR 122</div>
+      <p class="info-text">NPDES violations can trigger enforcement, fines up to $25,000/day, and permit revocation. SCADA must log all effluent data, trigger alarms at 90% of permit limits, and support automated DMR reporting.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Effluent Compliance Dashboard</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <table class="data-table">
+          <thead><tr><th>Parameter</th><th>Limit</th><th>Current</th><th>Status</th><th>90% Alarm</th></tr></thead>
+          <tbody id="npdes-table">
+            <tr>
+              <td style="color:var(--accent)">CBOD₅</td>
+              <td style="color:var(--text2)">25 mg/L</td>
+              <td style="color:var(--accent3)" id="np-bod">8.2</td>
+              <td><span style="color:var(--accent3);font-family:var(--mono);font-size:9px">✓ PASS</span></td>
+              <td style="font-family:var(--mono);font-size:9px;color:var(--text3)">22.5 mg/L</td>
+            </tr>
+            <tr>
+              <td style="color:var(--accent)">TSS</td>
+              <td style="color:var(--text2)">30 mg/L</td>
+              <td style="color:var(--accent3)" id="np-tss">11.4</td>
+              <td><span style="color:var(--accent3);font-family:var(--mono);font-size:9px">✓ PASS</span></td>
+              <td style="font-family:var(--mono);font-size:9px;color:var(--text3)">27.0 mg/L</td>
+            </tr>
+            <tr>
+              <td style="color:var(--accent)">NH₃-N</td>
+              <td style="color:var(--text2)">10 mg/L</td>
+              <td style="color:var(--warn)" id="np-nh3">9.4</td>
+              <td><span style="color:var(--warn);font-family:var(--mono);font-size:9px">⚠ NEAR</span></td>
+              <td style="font-family:var(--mono);font-size:9px;color:var(--warn)">9.0 mg/L ⚠</td>
+            </tr>
+            <tr>
+              <td style="color:var(--accent)">Total N</td>
+              <td style="color:var(--text2)">15 mg/L</td>
+              <td style="color:var(--accent3)" id="np-tn">7.8</td>
+              <td><span style="color:var(--accent3);font-family:var(--mono);font-size:9px">✓ PASS</span></td>
+              <td style="font-family:var(--mono);font-size:9px;color:var(--text3)">13.5 mg/L</td>
+            </tr>
+            <tr>
+              <td style="color:var(--accent)">Total P</td>
+              <td style="color:var(--text2)">1.0 mg/L</td>
+              <td style="color:var(--accent3)" id="np-tp">0.31</td>
+              <td><span style="color:var(--accent3);font-family:var(--mono);font-size:9px">✓ PASS</span></td>
+              <td style="font-family:var(--mono);font-size:9px;color:var(--text3)">0.90 mg/L</td>
+            </tr>
+            <tr>
+              <td style="color:var(--accent)">E. coli</td>
+              <td style="color:var(--text2)">126 cfu/100mL</td>
+              <td style="color:var(--accent3)" id="np-ecoli">18</td>
+              <td><span style="color:var(--accent3);font-family:var(--mono);font-size:9px">✓ PASS</span></td>
+              <td style="font-family:var(--mono);font-size:9px;color:var(--text3)">113 cfu</td>
+            </tr>
+            <tr>
+              <td style="color:var(--accent)">Dissolved O₂</td>
+              <td style="color:var(--text2)">&gt;6.0 mg/L</td>
+              <td style="color:var(--accent3)" id="np-do">7.4</td>
+              <td><span style="color:var(--accent3);font-family:var(--mono);font-size:9px">✓ PASS</span></td>
+              <td style="font-family:var(--mono);font-size:9px;color:var(--text3)">&lt;6.6 mg/L</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">PLC Code — Permit Limit Alarming</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="code-block"><span class="cm">// NPDES permit alarm logic — 90% early warning</span>
+<span class="kw">PROGRAM</span> <span class="fn">NPDESMonitor</span>
+<span class="kw">VAR</span>
+  bod_pv    : <span class="tag2">REAL</span>; <span class="cm">// AT-901 online BOD analyzer</span>
+  tss_pv    : <span class="tag2">REAL</span>; <span class="cm">// turbidity surrogate</span>
+  nh3_pv    : <span class="tag2">REAL</span>; <span class="cm">// AT-902 ammonia analyzer</span>
+  tp_pv     : <span class="tag2">REAL</span>; <span class="cm">// AT-903 total phosphorus</span>
+  bod_lim   : <span class="tag2">REAL</span> := <span class="val">25.0</span>;
+  tss_lim   : <span class="tag2">REAL</span> := <span class="val">30.0</span>;
+  nh3_lim   : <span class="tag2">REAL</span> := <span class="val">10.0</span>;
+  tp_lim    : <span class="tag2">REAL</span> := <span class="val">1.0</span>;
+<span class="kw">END_VAR</span>
+
+<span class="kw">FUNCTION_BLOCK</span> <span class="fn">CheckLimit</span>
+  <span class="cm">// 90% early warning, 100% = violation alarm</span>
+  <span class="kw">IF</span> bod_pv > (bod_lim * <span class="val">0.9</span>) <span class="kw">THEN</span>
+    ALARM_BOD_WARN := <span class="val">TRUE</span>;
+    <span class="cm">// trigger operator notification via SCADA</span>
+  <span class="kw">END_IF</span>
+  <span class="kw">IF</span> bod_pv > bod_lim <span class="kw">THEN</span>
+    ALARM_BOD_VIOL := <span class="val">TRUE</span>;
+    <span class="cm">// log timestamp, value, duration to historian</span>
+    <span class="cm">// trigger auto-notify to regulator if >24hr</span>
+    PERMIT_EXCEEDANCE_LOG := <span class="val">TRUE</span>;
+  <span class="kw">END_IF</span>
+
+  <span class="cm">// NH3 with temperature correction</span>
+  nh3_lim_adj := nh3_lim * <span class="fn">NH3_TEMP_FACTOR</span>(temp_pv);
+  <span class="kw">IF</span> nh3_pv > (nh3_lim_adj * <span class="val">0.9</span>) <span class="kw">THEN</span>
+    ALARM_NH3_WARN := <span class="val">TRUE</span>;
+  <span class="kw">END_IF</span>
+<span class="kw">END_FUNCTION_BLOCK</span>
+</div>
+        <div class="info-block warn">
+          <div class="info-title">⚠️ Permit Compliance in SCADA</div>
+          <p class="info-text">Always log raw analyzer data to historian at ≥1 min intervals. Implement 90% limit pre-alarms. Configure SCADA to auto-generate Discharge Monitoring Report (DMR) data exports. Retain records ≥3 years per 40 CFR 122.41(j).</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Continuous Monitoring Requirements</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <ul class="check-list">
+          <li><strong>Flow Measurement (40 CFR 136):</strong> Parshall flume or magnetic flowmeter, ±5% accuracy, SCADA totalization every 15 min</li>
+          <li><strong>pH Monitoring:</strong> Continuous inline electrode, 4-hr composite backup, calibrate every 24 hr minimum</li>
+          <li><strong>Chlorine Residual:</strong> Amperometric or colorimetric continuous analyzer at point of compliance</li>
+          <li><strong>Turbidity (filtered water):</strong> Online nephelometer &lt;0.3 NTU trigger, &lt;1 NTU max per SWTR</li>
+          <li><strong>SCADA Data Integrity:</strong> Historian audit trail, no editable raw data, 21 CFR Part 11 if applicable</li>
+          <li><strong>Analyzer Calibration Logging:</strong> All calibrations auto-stamped in SCADA event log with technician ID</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PANEL: REPORTING ============ -->
+  <div id="panel-reporting" class="panel">
+
+    <div class="info-block success">
+      <div class="info-title">📋 EPA / State Reporting Guide — DMR + Lab QA/QC</div>
+      <p class="info-text">SCADA engineers must configure historian queries, report templates, and data validation logic to support regulatory submissions. NetDMR electronic submission is mandatory for most NPDES permits since 2016.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">DMR Fields &amp; SCADA Data Mapping</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <table class="data-table">
+          <thead><tr><th>DMR Field</th><th>SCADA Source</th><th>Aggregation</th><th>Reg. Ref.</th></tr></thead>
+          <tbody>
+            <tr><td style="color:var(--accent)">Monthly Avg Flow</td><td>FIT-101 totalizer</td><td>Avg all days</td><td>40 CFR 122</td></tr>
+            <tr><td style="color:var(--accent)">Max Daily Flow</td><td>FIT-101 daily max</td><td>Daily peak</td><td>40 CFR 122</td></tr>
+            <tr><td style="color:var(--accent3)">BOD₅ Monthly Avg</td><td>Lab LIMS + AT-901</td><td>Avg composites</td><td>40 CFR 136.3</td></tr>
+            <tr><td style="color:var(--accent3)">TSS Monthly Avg</td><td>Lab LIMS result</td><td>Avg grab/comp.</td><td>40 CFR 136.3</td></tr>
+            <tr><td style="color:var(--warn)">NH₃-N Daily Max</td><td>AT-902 historian</td><td>Daily maximum</td><td>State permit</td></tr>
+            <tr><td style="color:var(--warn)">Cl₂ Residual</td><td>AT-301 continuous</td><td>Daily avg, min</td><td>State permit</td></tr>
+            <tr><td style="color:var(--accent2)">E. coli Geo Mean</td><td>Lab LIMS monthly</td><td>Geometric mean</td><td>40 CFR 136</td></tr>
+            <tr><td style="color:#aa77ff">Biosolids Vol.</td><td>WAS flow totalize</td><td>Monthly total</td><td>40 CFR 503</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">PLC / Historian Code — DMR Data Export</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="code-block"><span class="cm">// OSIsoft PI AF — DMR monthly calculation</span>
+<span class="cm">// PI Analysis Service expression examples</span>
+
+<span class="cm">// Monthly average flow (MGD)</span>
+<span class="fn">Monthly_Avg_Flow</span> =
+  <span class="fn">Average</span>(<span class="str">'FIT-101.PV'</span>,
+    <span class="fn">MonthStart</span>(<span class="str">'*'</span>),
+    <span class="str">'*'</span>)
+
+<span class="cm">// Daily max BOD surrogate (turbidity corr.)</span>
+<span class="fn">Daily_Max_BOD_Est</span> =
+  <span class="fn">Maximum</span>(<span class="str">'AT-TURB-EFF.PV'</span> * <span class="val">0.85</span>,
+    <span class="fn">DayStart</span>(<span class="str">'*'</span>), <span class="str">'*'</span>)
+
+<span class="cm">// Permit exceedance event count</span>
+<span class="fn">BOD_Exceedances</span> =
+  <span class="fn">Count</span>(<span class="str">'AT-BOD-EFF.PV'</span> > <span class="val">25.0</span>,
+    <span class="fn">MonthStart</span>(<span class="str">'*'</span>), <span class="str">'*'</span>)
+
+<span class="cm">// Ignition SCADA — Python gateway script</span>
+<span class="kw">def</span> <span class="fn">exportDMR</span>(month, year):
+  query = <span class="str">"""
+    SELECT tag, AVG(val), MAX(val), COUNT(*)
+    FROM historian
+    WHERE ts BETWEEN %s AND %s
+    GROUP BY tag
+  """</span>
+  results = <span class="fn">db.runQuery</span>(query, [start, end])
+  <span class="cm"># Auto-populate NetDMR XML template</span>
+  <span class="kw">return</span> <span class="fn">buildNetDMR</span>(results, permit_id)
+</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Lab QA/QC Requirements</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <ul class="check-list">
+          <li><strong>Chain of Custody (COC):</strong> Every sample must have documented COC from collection to analysis. SCADA logs collection time and operator ID automatically</li>
+          <li><strong>Method Blanks:</strong> 1 blank per analytical batch. SCADA flags results if blank contamination detected in LIMS</li>
+          <li><strong>Matrix Spikes (MS/MSD):</strong> 1 per 20 samples minimum. % recovery must be within 75–125% for method acceptance</li>
+          <li><strong>Duplicate Samples:</strong> RPD &lt;20% for most parameters. Auto-flag in SCADA dashboard when lab uploads LIMS data</li>
+          <li><strong>Holding Times:</strong> BOD 48hr, TSS 7days, Metals 6mo. SCADA calculates and alarms expired hold times</li>
+          <li><strong>Calibration Standards:</strong> All lab instruments calibrated per 40 CFR 136 approved methods. Logs in SCADA event journal with standard lot numbers</li>
+        </ul>
+        <div class="info-block" style="margin-top:6px">
+          <div class="info-title">40 CFR References Quick Guide</div>
+          <p class="info-text" style="font-family:var(--mono);font-size:9px;line-height:1.8">
+            CFR 122 → NPDES permit conditions<br>
+            CFR 122.41(j) → Record retention (3 years)<br>
+            CFR 122.41(l) → Noncompliance reporting (24hr)<br>
+            CFR 136 → Test methods for effluent<br>
+            CFR 503 → Biosolids standards<br>
+            CFR 141 → Drinking water standards (SDWA)<br>
+            CFR 143 → Secondary MCLs
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">Reporting Checklist — Monthly</div>
+        <span style="color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div class="section-body">
+        <div id="report-checklist" style="display:flex;flex-direction:column;gap:4px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>PLC/SCADA GUIDE 2026</span> · Water · Wastewater · Industrial · OT Security · IIoT
+  </div>
+
+</div>
+
+<script>
+  function showPanel(id) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('panel-' + id).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  function toggleSection(header) {
+    const body = header.nextElementSibling;
+    const arrow = header.querySelector('span:last-child');
+    body.classList.toggle('collapsed');
+    arrow.textContent = body.classList.contains('collapsed') ? '▸' : '▾';
+  }
+
+  // Skill Matrix Data
+  const skills = [
+    { name: 'Ladder Logic (LL)', level: 5, max: 5, color: 'lit-blue' },
+    { name: 'Structured Text (ST)', level: 4, max: 5, color: 'lit-blue' },
+    { name: 'Function Blocks (FBD)', level: 4, max: 5, color: 'lit-green' },
+    { name: 'HMI Screen Design', level: 5, max: 5, color: 'lit-green' },
+    { name: 'SCADA Historian', level: 4, max: 5, color: 'lit-blue' },
+    { name: 'PID Loop Tuning', level: 4, max: 5, color: 'lit-green' },
+    { name: 'Alarm Management', level: 3, max: 5, color: 'lit-warn' },
+    { name: 'OT Cybersecurity', level: 3, max: 5, color: 'lit-orange' },
+    { name: 'P&ID / Loop Drawing', level: 5, max: 5, color: 'lit-green' },
+    { name: 'Network / Protocols', level: 3, max: 5, color: 'lit-orange' },
+    { name: 'FAT / SAT Testing', level: 4, max: 5, color: 'lit-blue' },
+    { name: 'IIoT / Edge Compute', level: 2, max: 5, color: 'lit-warn' },
+  ];
+
+  const sm = document.getElementById('skillMatrix');
+  skills.forEach(s => {
+    const row = document.createElement('div');
+    row.className = 'skill-row';
+    let blocks = '';
+    for (let i = 0; i < s.max; i++) {
+      blocks += `<div class="skill-block ${i < s.level ? s.color : ''}"></div>`;
+    }
+    const labels = ['', 'Novice', '', 'Proficient', '', 'Expert'];
+    row.innerHTML = `
+      <div class="skill-name">${s.name}</div>
+      <div class="skill-level">${blocks}</div>
+      <div class="skill-xp">${labels[s.level]}</div>
+    `;
+    sm.appendChild(row);
+  });
+
+  // ── DOSING CALCULATOR ──
+  function calcDose() {
+    const flow = parseFloat(document.getElementById('dc-flow').value) || 0;
+    const alum = parseFloat(document.getElementById('dc-alum').value) || 0;
+    const cl   = parseFloat(document.getElementById('dc-cl').value)   || 0;
+    const poly = parseFloat(document.getElementById('dc-poly').value) || 0;
+    const alumLb  = (flow * alum * 8.34).toFixed(0);
+    const clLb    = (flow * cl   * 8.34).toFixed(0);
+    const polyLb  = (flow * poly * 8.34).toFixed(1);
+    const alumGpd = (flow * alum * 8.34 / (0.48 * 8.34)).toFixed(0);
+    const pumpPct = Math.min(100, (alumGpd / 500 * 100)).toFixed(1);
+    document.getElementById('dc-out-alum').textContent  = alumLb  + ' lb';
+    document.getElementById('dc-out-cl').textContent    = clLb    + ' lb';
+    document.getElementById('dc-out-poly').textContent  = polyLb  + ' lb';
+    document.getElementById('dc-vfd-alum').textContent  = pumpPct + '%';
+  }
+  calcDose();
+
+  // ── AERATION CALCULATOR ──
+  function calcAeration() {
+    const doSp   = parseFloat(document.getElementById('aer-do-sp').value) || 2;
+    const flow   = parseFloat(document.getElementById('aer-flow').value)  || 8.5;
+    const mlss   = parseFloat(document.getElementById('aer-mlss').value)  || 2800;
+    const bod    = flow * 200 * 8.34;  // est BOD load lb/day
+    const o2Dem  = (bod * 1.5).toFixed(0);
+    const scfm   = (o2Dem / 0.075 / 0.21 / 1440).toFixed(0);
+    const vfd    = Math.min(100, Math.max(20, (scfm / 1500 * 100))).toFixed(1);
+    const kwh    = (scfm * 0.0006 * 1440).toFixed(0);
+    document.getElementById('aer-airflow').textContent = scfm + ' SCFM';
+    document.getElementById('aer-vfd').textContent     = vfd  + '%';
+    document.getElementById('aer-o2').textContent      = o2Dem + ' lb';
+    document.getElementById('aer-kwh').textContent     = kwh + ' kWh';
+    // animate DO PV with slight lag
+    const doPv = (doSp * 0.92 + (Math.random()-0.5)*0.1).toFixed(2);
+    document.getElementById('aer-do-pv').textContent   = doPv + ' mg/L';
+  }
+  calcAeration();
+
+  // ── SLUDGE CALCULATOR ──
+  function calcSludge() {
+    const tss  = parseFloat(document.getElementById('sl-tss').value)  || 220;
+    const flow = parseFloat(document.getElementById('sl-flow').value) || 8.5;
+    const pct  = parseFloat(document.getElementById('sl-pct').value)  || 2.5;
+    const vs   = parseFloat(document.getElementById('sl-vs').value)   || 0.75;
+    const load = (flow * tss * 8.34).toFixed(0);
+    const vol  = (load / (pct/100 * 8.34)).toFixed(0);
+    const gas  = (load * vs * 0.65 * 16).toFixed(0);  // ~16 ft³/lb VS
+    const digVol = 500000; // gal digester
+    const hrt  = (digVol / vol).toFixed(1);
+    document.getElementById('sl-load').textContent = load + ' lb';
+    document.getElementById('sl-vol').textContent  = Number(vol).toLocaleString() + ' GPD';
+    document.getElementById('sl-gas').textContent  = Number(gas).toLocaleString() + ' ft³';
+    document.getElementById('sl-hrt').textContent  = hrt + ' d';
+  }
+  calcSludge();
+
+  // ── NPDES LIVE VALUES ──
+  setInterval(() => {
+    const vals = {
+      'np-bod':  { base: 8.2,  d: 0.5 },
+      'np-tss':  { base: 11.4, d: 1.0 },
+      'np-nh3':  { base: 9.4,  d: 0.3 },
+      'np-tn':   { base: 7.8,  d: 0.4 },
+      'np-tp':   { base: 0.31, d: 0.03 },
+      'np-ecoli':{ base: 18,   d: 3 },
+      'np-do':   { base: 7.4,  d: 0.2 },
+    };
+    Object.entries(vals).forEach(([id, cfg]) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = (cfg.base + (Math.random()-0.5)*cfg.d).toFixed(id==='np-ecoli'?0:2);
+    });
+  }, 3500);
+
+  // ── REPORTING CHECKLIST ──
+  const checkItems = [
+    { done: true,  text: 'Collect all lab results from LIMS' },
+    { done: true,  text: 'Verify flow totalizer readings vs. SCADA historian' },
+    { done: true,  text: 'QA/QC review — blanks, spikes, duplicates within limits' },
+    { done: false, text: 'Calculate geometric mean for E. coli (monthly)' },
+    { done: false, text: 'Cross-check online analyzer data vs. grab samples' },
+    { done: false, text: 'Review permit exceedance log — any violations?' },
+    { done: false, text: 'Compile SCADA historian export for flow averages' },
+    { done: false, text: 'Complete NetDMR form — all required fields' },
+    { done: false, text: 'Supervisor review and sign-off on DMR' },
+    { done: false, text: 'Submit via NetDMR before permit due date' },
+    { done: false, text: 'File signed copy in permit compliance folder' },
+    { done: false, text: 'Update internal compliance tracking spreadsheet' },
+  ];
+  const cl2 = document.getElementById('report-checklist');
+  if (cl2) {
+    checkItems.forEach((item, i) => {
+      const div = document.createElement('div');
+      div.style.cssText = 'display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(30,58,95,0.3);cursor:pointer;';
+      div.innerHTML = `
+        <div id="chk-${i}" style="width:14px;height:14px;border:1.5px solid ${item.done?'var(--accent3)':'var(--border)'};background:${item.done?'rgba(0,255,157,0.15)':'transparent'};flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--accent3)">${item.done?'✓':''}</div>
+        <span style="font-size:11px;color:${item.done?'var(--text3)':'var(--text2)'};text-decoration:${item.done?'line-through':'none'};flex:1">${item.text}</span>
+      `;
+      div.onclick = () => {
+        item.done = !item.done;
+        const box = div.querySelector(`#chk-${i}`);
+        const txt = div.querySelector('span');
+        box.style.borderColor = item.done ? 'var(--accent3)' : 'var(--border)';
+        box.style.background  = item.done ? 'rgba(0,255,157,0.15)' : 'transparent';
+        box.textContent       = item.done ? '✓' : '';
+        txt.style.color       = item.done ? 'var(--text3)' : 'var(--text2)';
+        txt.style.textDecoration = item.done ? 'line-through' : 'none';
+      };
+      cl2.appendChild(div);
+    });
+  }
+  const readings = {
+    'rv-ph':  { base: 7.24, delta: 0.04, color: 'var(--accent3)' },
+    'rv-cl':  { base: 2.1,  delta: 0.15, color: 'var(--warn)' },
+    'rv-fl':  { base: 12.4, delta: 0.3,  color: 'var(--accent2)' },
+    'rv-tb':  { base: 0.12, delta: 0.02, color: 'var(--accent3)' },
+    'rv-do':  { base: 6.8,  delta: 0.2,  color: 'var(--accent3)' },
+  };
+  setInterval(() => {
+    Object.entries(readings).forEach(([id, cfg]) => {
+      const el = document.getElementById(id);
+      if (el) {
+        const noise = (Math.random() - 0.5) * cfg.delta;
+        el.textContent = (cfg.base + noise).toFixed(2);
+      }
+    });
+  }, 2200);
+</script>
+</body>
+</html>
